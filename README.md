@@ -132,6 +132,17 @@ Redeploy after adding these (Vercel will prompt you, or push any commit).
 That's it — share the `*.vercel.app` URL with your 15 students, and use
 `your-url.vercel.app/tutor` yourself.
 
+## One attempt per quiz and writing task
+
+- **Quizzes:** students must be logged in. Each answer is saved the moment it is chosen and cannot be changed;
+  reloading the page resumes the attempt. The score is worked out on the server. When finished, students see their
+  answers with the correct ones and explanations. There is no retake button.
+- **Writing tasks:** students can save drafts (private to them), then press *Submit final answer* twice to submit.
+  After that the text is read-only.
+- **Tutor:** the dashboard's *Who has done what* section shows, per class, how many have finished and the names of
+  those who haven't, plus a student-by-class grid (green done, amber started, red not started). *Allow retake* /
+  *Reopen* gives one student another go.
+
 ## English / Japanese
 
 Students can switch the interface between English and Japanese with the button in the header (remembered per

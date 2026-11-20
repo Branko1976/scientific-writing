@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import quizzesEn from '../../../../data/quizzes.json';
 import quizzesJa from '../../../../data/quizzes.ja.json';
@@ -29,7 +30,28 @@ export default function ClassQuizPage({ params }) {
   const { t, lang } = useLang();
   const quizzes = lang === 'ja' ? quizzesJa : quizzesEn;
   const questions = quizzes[String(classId)] || quizzesEn[String(classId)] || [];
-  const { recordQuiz } = useProgress();
+  const { recordQuiz, auth, authReady } = useProgress();
+  const [attempt, setAttempt] = useState(null); // null while loading
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    if (!authReady || !auth.loggedIn || !cls) return undefined;
+    let cancelled = false;
+    setAttempt(null);
+    fetch(`/api/quiz?classId=${classId}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('load'))))
+      .then((data) => {
+        if (cancelled) return;
+        setAttempt(data);
+        // Keep the home page score in step with the graded attempt.
+        if (data.completed) recordQuiz(classId, data.score, data.total);
+      })
+      .catch(() => !cancelled && setLoadError(true));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, auth.loggedIn, classId]);
 
   if (!cls) {
     return (
@@ -60,13 +82,28 @@ export default function ClassQuizPage({ params }) {
 
       {questions.length === 0 ? (
         <p className="mt-8 text-ink-soft">{t('quiz.none')}</p>
+      ) : authReady && !auth.loggedIn ? (
+        <div className="mt-8 rounded-lg border border-line bg-card px-5 py-6 text-center" data-testid="quiz-login">
+          <p className="text-sm text-ink-soft">{t('quiz.loginNeeded')}</p>
+          <Link
+            href={`/login?next=${encodeURIComponent(`/class/${classId}/quiz`)}`}
+            className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-ink px-4 text-sm font-medium text-white hover:opacity-90"
+          >
+            {t('header.login')}
+          </Link>
+        </div>
+      ) : loadError ? (
+        <p className="mt-8 text-sm text-mark">{t('quiz.saveError')}</p>
+      ) : !attempt ? (
+        <p className="mt-8 text-sm text-ink-faint">{t('quiz.loading')}</p>
       ) : (
         <div className="mt-6">
           <QuizView
+            classId={classId}
             questions={questions}
-            accentClass={ACCENT_TEXT[classId]}
             accentBg={ACCENT_BG[classId]}
-            onFinish={(score, total) => recordQuiz(classId, score, total)}
+            initial={attempt}
+            onComplete={(score, total) => recordQuiz(classId, score, total)}
           />
         </div>
       )}

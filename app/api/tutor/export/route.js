@@ -73,14 +73,16 @@ export async function GET(request) {
       header.push(
         `C${c.id} slides viewed`,
         `C${c.id} slides total`,
+        `C${c.id} quiz status`,
         `C${c.id} quiz score`,
         `C${c.id} quiz out of`,
         `C${c.id} task answers`,
         `C${c.id} tasks total`,
+        `C${c.id} writing status`,
         `C${c.id} writing task (words; characters if Japanese)`
       );
     }
-    header.push('Quiz total', 'Quiz out of', 'Task answers total', 'Tasks total', 'Writing tasks submitted (of 5)');
+    header.push('Quizzes completed (of 5)', 'Quiz total', 'Quiz out of', 'Task answers total', 'Tasks total', 'Writing tasks submitted (of 5)');
     rows = [header];
     for (const s of students) {
       const row = [s.name, langOf(s)];
@@ -89,35 +91,41 @@ export async function GET(request) {
       let ta = 0;
       let tt = 0;
       let ws = 0;
+      let qc = 0;
       for (const c of CLASSES) {
         const p = P[`${s.id}:${c.id}`];
         const q = Q[`${s.id}:${c.id}`];
         const w = W[`${s.id}:${c.id}`];
         const tasks = tasksPerClass[c.id];
         const answered = tasks.filter((t) => A[`${s.id}:${t.n}`]).length;
-        const wcount = w ? words(w.content) : 0;
+        const submitted = !!(w && w.submittedAt);
+        const wcount = submitted ? words(w.content) : 0;
+        const qDone = !!(q && q.completed);
         row.push(
           p ? Math.min(slideCount(c.id), p.maxSlide + 1) : 0,
           slideCount(c.id),
-          q ? q.score : '',
-          q ? q.total : '',
+          qDone ? 'completed' : q ? `in progress (${q.answered}/${q.total} answered)` : 'not taken',
+          qDone ? q.score : '',
+          qDone ? q.total : '',
           answered,
           tasks.length,
+          submitted ? 'submitted' : w && String(w.content || '').trim() ? 'draft (not submitted)' : 'not started',
           wcount || ''
         );
-        if (q) {
+        if (qDone) {
           qs += q.score;
           qt += q.total;
+          qc += 1;
         }
         ta += answered;
         tt += tasks.length;
-        if (wcount) ws += 1;
+        if (submitted) ws += 1;
       }
-      row.push(qs, qt, ta, tt, ws);
+      row.push(qc, qs, qt, ta, tt, ws);
       rows.push(row);
     }
   } else {
-    rows = [['Student', 'Interface language', 'Class', 'Type', 'Task', 'Answer', 'Written in Japanese', 'Last saved (UTC)']];
+    rows = [['Student', 'Interface language', 'Class', 'Type', 'Task', 'Answer', 'Written in Japanese', 'Saved / submitted (UTC)']];
     for (const s of students) {
       for (const c of CLASSES) {
         for (const t of tasksPerClass[c.id]) {
@@ -126,8 +134,8 @@ export async function GET(request) {
           rows.push([s.name, langOf(s), c.id, 'In-class task', `${t.eyebrow}: ${t.title}`, a.content, hasJapanese(a.content) ? 'yes' : 'no', stamp(a.updatedAt)]);
         }
         const w = W[`${s.id}:${c.id}`];
-        if (w && String(w.content || '').trim()) {
-          rows.push([s.name, langOf(s), c.id, 'Writing task', WRITING_TASKS[c.id]?.title || '', w.content, hasJapanese(w.content) ? 'yes' : 'no', stamp(w.updatedAt)]);
+        if (w && w.submittedAt && String(w.content || '').trim()) {
+          rows.push([s.name, langOf(s), c.id, 'Writing task', WRITING_TASKS[c.id]?.title || '', w.content, hasJapanese(w.content) ? 'yes' : 'no', stamp(w.submittedAt)]);
         }
       }
     }

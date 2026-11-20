@@ -12,7 +12,11 @@ export async function GET(request) {
   }
 
   const submission = await getWriting(session.studentId, classId);
-  return NextResponse.json({ content: submission?.content || '', updatedAt: submission?.updatedAt || null });
+  return NextResponse.json({
+    content: submission?.content || '',
+    updatedAt: submission?.updatedAt || null,
+    submittedAt: submission?.submittedAt || null,
+  });
 }
 
 export async function POST(request) {
@@ -31,6 +35,16 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Invalid class.' }, { status: 400 });
   }
 
-  await upsertWriting(session.studentId, classId, content);
-  return NextResponse.json({ ok: true });
+  const submit = body?.submit === true;
+  if (submit && !content.trim()) {
+    return NextResponse.json({ error: 'Nothing to submit.' }, { status: 400 });
+  }
+  const result = await upsertWriting(session.studentId, classId, content, submit);
+  if (result.error) {
+    return NextResponse.json(
+      { error: result.error, content: result.submission?.content || '', submittedAt: result.submission?.submittedAt || null },
+      { status: 409 }
+    );
+  }
+  return NextResponse.json({ ok: true, submittedAt: result.submission?.submittedAt || null });
 }
