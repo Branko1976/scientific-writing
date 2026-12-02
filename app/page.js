@@ -5,6 +5,7 @@ import { CLASSES, slideCount, classTitle, classBlurb } from '../data/classes';
 import { useLang } from '../lib/LanguageProvider';
 import { useProgress } from '../lib/ProgressProvider';
 import ProgressBar from '../components/ProgressBar';
+import FeedbackCard from '../components/FeedbackCard';
 
 const ACCENT_TEXT = {
   1: 'text-class-1',
@@ -75,6 +76,8 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+      {authReady && auth.loggedIn && <FeedbackCard key={auth.id || auth.name} />}
 
       <a
         href="https://www.asime.online/ja/#materials"

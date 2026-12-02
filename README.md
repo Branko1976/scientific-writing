@@ -152,6 +152,22 @@ Example sentences and the English phrases being taught stay in English on purpos
 - Interface text: `lib/i18n.js`. Japanese slide text: `data/slides.ja.json` (English string → Japanese; a string with no entry is shown in English). Japanese quizzes: `data/quizzes.ja.json`. Japanese writing tasks: `data/writingTasks.js`.
 - If you edit `data/quizzes.json`, make the same change in `data/quizzes.ja.json` (same order of options).
 
+## Individual feedback
+
+On the tutor dashboard, **Feedback to students** lists every student. Open a name to post a
+private note. It appears on that student's home page after they log in, and each student sees only
+their own notes (the server reads the student from the signed session cookie).
+
+- **Opened:** each note shows "Not opened yet" or "Opened <time>". A note counts as opened two seconds
+  after the student loads their home page with it on screen.
+- **Replies:** under each note the student can comment or ask a question, and you can answer. New
+  replies from students show as a red banner at the top of the dashboard and a "new replies" badge on
+  the student's row. They count as read when you open that row. Your answers show "Read <time>" once
+  the student has seen them.
+- **Delete:** deleting a note also deletes its replies.
+
+Data lives in two tables, `feedback` and `feedback_replies`, created automatically on first use.
+
 ## Tutor dashboard extras
 
 - **Always English.** The tutor pages ignore the language switch.

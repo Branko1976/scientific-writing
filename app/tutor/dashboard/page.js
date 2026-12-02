@@ -9,6 +9,8 @@ import {
   getAllWriting,
   getAllActivities,
   getChatMessages,
+  getAllFeedback,
+  getAllFeedbackReplies,
   isDbConfigured,
 } from '../../../lib/db';
 import { CLASSES, slideCount } from '../../../data/classes';
@@ -20,6 +22,7 @@ import ResetDataButton from '../../../components/ResetDataButton';
 import AutoRefresh from '../../../components/AutoRefresh';
 import { LangBadge, TranslateLink } from '../../../components/TutorBits';
 import ReopenButton from '../../../components/ReopenButton';
+import FeedbackRow from '../../../components/FeedbackRow';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,13 +35,24 @@ export default async function TutorDashboardPage() {
   const token = cookies().get(TUTOR_COOKIE)?.value;
   if (!readTutorToken(token)) redirect('/tutor');
 
-  const [students, allProgress, allQuiz, allWriting, allActivities] = await Promise.all([
+  const [students, allProgress, allQuiz, allWriting, allActivities, allFeedback, allReplies] = await Promise.all([
     listStudents(),
     getAllProgress(),
     getAllQuiz(),
     getAllWriting(),
     getAllActivities(),
+    getAllFeedback(),
+    getAllFeedbackReplies(),
   ]);
+  const feedbackByStudent = {};
+  for (const f of allFeedback) (feedbackByStudent[f.studentId] ||= []).push(f);
+  const repliesByNote = {};
+  for (const r of allReplies) (repliesByNote[r.feedbackId] ||= []).push(r);
+  const iso = (v) => (v ? new Date(v).toISOString() : null);
+  const newRepliesFor = (sid) => allReplies.filter((r) => r.studentId === sid && r.author === 'student' && !r.readAt).length;
+  const totalNewReplies = allReplies.filter((r) => r.author === 'student' && !r.readAt).length;
+  const studentsWithNew = students.filter((s) => newRepliesFor(s.id) > 0);
+  const studentsAlpha = [...students].sort((a, b) => a.name.localeCompare(b.name));
 
   const langById = {};
   for (const s of students) langById[s.id] = s.lang || 'en';
@@ -106,6 +120,21 @@ export default async function TutorDashboardPage() {
           persist or be shared correctly in production. Connect a Postgres database in your Vercel
           project&rsquo;s Storage tab and redeploy.
         </div>
+      )}
+
+      {totalNewReplies > 0 && (
+        <a
+          href="#feedback"
+          data-testid="new-replies-banner"
+          className="mb-8 flex items-center gap-3 rounded-lg border border-mark/40 bg-mark/[0.06] px-4 py-3 text-sm text-ink hover:bg-mark/[0.1]"
+        >
+          <span className="rounded-full bg-mark px-2 py-0.5 text-xs font-semibold text-white">{totalNewReplies}</span>
+          <span>
+            New {totalNewReplies === 1 ? 'reply' : 'replies'} to your feedback from{' '}
+            {studentsWithNew.map((s) => s.name).join(', ')}.
+          </span>
+          <span className="ml-auto font-medium text-mark">Open &darr;</span>
+        </a>
       )}
 
       <section className="mb-12" data-testid="completion">
@@ -233,6 +262,53 @@ export default async function TutorDashboardPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="mb-12 scroll-mt-6" id="feedback" data-testid="feedback-section">
+        <h2 className="font-serif text-xl font-semibold text-ink">Feedback to students</h2>
+        <p className="mt-1 text-sm text-ink-soft">
+          Post a private note to one student. It appears on their home page after they log in, and
+          each student sees only their own. You can see when they opened it, and students can reply
+          with a comment or question under each note. Open a name to write, reply or read replies.
+        </p>
+        {students.length === 0 ? (
+          <p className="mt-4 text-sm text-ink-faint">No students yet.</p>
+        ) : (
+          <div className="mt-4 divide-y divide-line rounded-lg border border-line bg-card">
+            {studentsAlpha.map((s) => {
+              const items = feedbackByStudent[s.id] || [];
+              const unopened = items.filter((f) => !f.readAt).length;
+              const lastOpened = items.filter((f) => f.readAt).map((f) => new Date(f.readAt)).sort((a, b) => b - a)[0];
+              const summary =
+                items.length === 0
+                  ? 'No feedback yet'
+                  : unopened
+                    ? `${items.length} posted, ${unopened} not opened yet`
+                    : `${items.length} posted, opened ${formatDate(lastOpened)}`;
+              return (
+                <FeedbackRow
+                  key={s.id}
+                  student={{ id: s.id, name: s.name, lang: s.lang }}
+                  summary={summary}
+                  newReplies={newRepliesFor(s.id)}
+                  items={items.map((f) => ({
+                    id: f.id,
+                    body: f.body,
+                    createdAt: iso(f.createdAt),
+                    readAt: iso(f.readAt),
+                    replies: (repliesByNote[f.id] || []).map((r) => ({
+                      id: r.id,
+                      author: r.author,
+                      body: r.body,
+                      createdAt: iso(r.createdAt),
+                      readAt: iso(r.readAt),
+                    })),
+                  }))}
+                />
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section className="mb-10 rounded-lg border border-line bg-card px-5 py-4" data-testid="export-box">
