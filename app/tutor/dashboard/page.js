@@ -23,6 +23,7 @@ import AutoRefresh from '../../../components/AutoRefresh';
 import { LangBadge, TranslateLink } from '../../../components/TutorBits';
 import ReopenButton from '../../../components/ReopenButton';
 import FeedbackRow from '../../../components/FeedbackRow';
+import RemoveStudentButton from '../../../components/RemoveStudentButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -264,53 +265,6 @@ export default async function TutorDashboardPage() {
         </div>
       </section>
 
-      <section className="mb-12 scroll-mt-6" id="feedback" data-testid="feedback-section">
-        <h2 className="font-serif text-xl font-semibold text-ink">Feedback to students</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          Post a private note to one student. It appears on their home page after they log in, and
-          each student sees only their own. You can see when they opened it, and students can reply
-          with a comment or question under each note. Open a name to write, reply or read replies.
-        </p>
-        {students.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-faint">No students yet.</p>
-        ) : (
-          <div className="mt-4 divide-y divide-line rounded-lg border border-line bg-card">
-            {studentsAlpha.map((s) => {
-              const items = feedbackByStudent[s.id] || [];
-              const unopened = items.filter((f) => !f.readAt).length;
-              const lastOpened = items.filter((f) => f.readAt).map((f) => new Date(f.readAt)).sort((a, b) => b - a)[0];
-              const summary =
-                items.length === 0
-                  ? 'No feedback yet'
-                  : unopened
-                    ? `${items.length} posted, ${unopened} not opened yet`
-                    : `${items.length} posted, opened ${formatDate(lastOpened)}`;
-              return (
-                <FeedbackRow
-                  key={s.id}
-                  student={{ id: s.id, name: s.name, lang: s.lang }}
-                  summary={summary}
-                  newReplies={newRepliesFor(s.id)}
-                  items={items.map((f) => ({
-                    id: f.id,
-                    body: f.body,
-                    createdAt: iso(f.createdAt),
-                    readAt: iso(f.readAt),
-                    replies: (repliesByNote[f.id] || []).map((r) => ({
-                      id: r.id,
-                      author: r.author,
-                      body: r.body,
-                      createdAt: iso(r.createdAt),
-                      readAt: iso(r.readAt),
-                    })),
-                  }))}
-                />
-              );
-            })}
-          </div>
-        )}
-      </section>
-
       <section className="mb-10 rounded-lg border border-line bg-card px-5 py-4" data-testid="export-box">
         <h2 className="font-serif text-xl font-semibold text-ink">Export for grading</h2>
         <p className="mt-1 text-sm text-ink-soft">
@@ -344,6 +298,8 @@ export default async function TutorDashboardPage() {
             </span>
           )}
           . Cells show slides viewed / quiz score. The EN / JA tag shows each student&rsquo;s interface language.
+          Use <strong>Remove</strong> to delete a student and all of their work (for example a test account
+          or someone who left the course).
         </p>
 
         <div className="mt-4 overflow-x-auto rounded-lg border border-line">
@@ -356,12 +312,13 @@ export default async function TutorDashboardPage() {
                     Class {c.id}
                   </th>
                 ))}
+                <th className="px-4 py-2.5"><span className="sr-only">Remove</span></th>
               </tr>
             </thead>
             <tbody>
               {students.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-ink-faint">
+                  <td colSpan={7} className="px-4 py-6 text-center text-ink-faint">
                     No students have signed in yet.
                   </td>
                 </tr>
@@ -385,6 +342,9 @@ export default async function TutorDashboardPage() {
                       </td>
                     );
                   })}
+                  <td className="border-t border-line px-4 py-2.5 text-right align-top" data-testid={`roster-remove-${s.id}`}>
+                    <RemoveStudentButton studentId={s.id} studentName={s.name} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -502,6 +462,53 @@ export default async function TutorDashboardPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="mb-12 scroll-mt-6" id="feedback" data-testid="feedback-section">
+        <h2 className="font-serif text-xl font-semibold text-ink">Feedback to students</h2>
+        <p className="mt-1 text-sm text-ink-soft">
+          Post a private note to one student. It appears on their home page after they log in, and
+          each student sees only their own. You can see when they opened it, and students can reply
+          with a comment or question under each note. Open a name to write, reply or read replies.
+        </p>
+        {students.length === 0 ? (
+          <p className="mt-4 text-sm text-ink-faint">No students yet.</p>
+        ) : (
+          <div className="mt-4 divide-y divide-line rounded-lg border border-line bg-card">
+            {studentsAlpha.map((s) => {
+              const items = feedbackByStudent[s.id] || [];
+              const unopened = items.filter((f) => !f.readAt).length;
+              const lastOpened = items.filter((f) => f.readAt).map((f) => new Date(f.readAt)).sort((a, b) => b - a)[0];
+              const summary =
+                items.length === 0
+                  ? 'No feedback yet'
+                  : unopened
+                    ? `${items.length} posted, ${unopened} not opened yet`
+                    : `${items.length} posted, opened ${formatDate(lastOpened)}`;
+              return (
+                <FeedbackRow
+                  key={s.id}
+                  student={{ id: s.id, name: s.name, lang: s.lang }}
+                  summary={summary}
+                  newReplies={newRepliesFor(s.id)}
+                  items={items.map((f) => ({
+                    id: f.id,
+                    body: f.body,
+                    createdAt: iso(f.createdAt),
+                    readAt: iso(f.readAt),
+                    replies: (repliesByNote[f.id] || []).map((r) => ({
+                      id: r.id,
+                      author: r.author,
+                      body: r.body,
+                      createdAt: iso(r.createdAt),
+                      readAt: iso(r.readAt),
+                    })),
+                  }))}
+                />
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section className="mt-12">

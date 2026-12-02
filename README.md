@@ -154,7 +154,7 @@ Example sentences and the English phrases being taught stay in English on purpos
 
 ## Individual feedback
 
-On the tutor dashboard, **Feedback to students** lists every student. Open a name to post a
+At the bottom of the tutor dashboard, **Feedback to students** lists every student. Open a name to post a
 private note. It appears on that student's home page after they log in, and each student sees only
 their own notes (the server reads the student from the signed session cookie).
 
@@ -167,6 +167,13 @@ their own notes (the server reads the student from the signed session cookie).
 - **Delete:** deleting a note also deletes its replies.
 
 Data lives in two tables, `feedback` and `feedback_replies`, created automatically on first use.
+
+## Removing a student
+
+In **Roster & Progress**, each student has a **Remove** link. It asks for confirmation, then deletes
+that student and everything they produced: progress, quiz results, writing, in-class answers, chat
+messages, feedback and replies. A removed student is logged out. If they log in again with the same
+name, they start as a new account.
 
 ## Tutor dashboard extras
 
